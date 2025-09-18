@@ -2,7 +2,6 @@ package com.github.santanukar43;
 
 import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.santanukar43.generator.Generator;
 import com.github.santanukar43.generator.TambolaGrid;
 import java.util.ArrayList;
@@ -24,8 +23,11 @@ import software.amazon.awssdk.services.dynamodb.model.UpdateItemResponse;
  */
 public class App implements RequestHandler<Object, Object> {
 
+    private static final String BRACKET_OPEN = "[";
+    private static final String BRACKET_CLOSE = "]";
+    private static final String COMMA = ",";
+    private static final String DOUBLE_QUOTE = "\"";
     private final Logger logger;
-    private final ObjectMapper objectMapper;
     private final DynamoDbClient dynamoDbClient;
     private final Generator generator;
     private final Configuration configuration;
@@ -36,7 +38,6 @@ public class App implements RequestHandler<Object, Object> {
         logger = software.amazon.awssdk.utils.Logger.loggerFor(this.getClass()).logger();
         dynamoDbClient = DependencyFactory.dynamoDbClient();
         generator = DependencyFactory.generator();
-        objectMapper = DependencyFactory.objectMapper();
         configuration = DependencyFactory.configuration();
         // Consider invoking a simple api here to pre-warm up the application, eg: dynamodb#listTables
     }
@@ -57,11 +58,34 @@ public class App implements RequestHandler<Object, Object> {
         response.put("statusCode", 200);
         response.put("headers", Map.of("Content-Type", "application/json"));
         try {
-            response.put("body", String.format("{\"tickets\":%s}", objectMapper.writeValueAsString(tickets)));
+            response.put("body", String.format("{\"tickets\":%s}", writeValueAsString(tickets)));
         } catch (Exception e) {
             response.put("body", "{\"error\":\"failed to generate tickets\"}");
         }
         return response;
+    }
+
+    private String writeValueAsString(List<String[][]> tickets) {
+        StringBuilder builder = new StringBuilder();
+        builder.append(BRACKET_OPEN);
+        for(int i = 0; i < tickets.size(); i++) {
+            builder.append(BRACKET_OPEN);
+            String[][] grid = tickets.get(i);
+            for (int j = 0; j < grid.length; j++) {
+                builder.append(BRACKET_OPEN);
+                String[] row = grid[j];
+                for (int k = 0; k < row.length; k++) {
+                    builder.append(DOUBLE_QUOTE).append(row[k]).append(DOUBLE_QUOTE);
+                    if (k < row.length - 1) {
+                        builder.append(COMMA);
+                    }
+                }
+                builder.append(j == grid.length - 1 ? BRACKET_CLOSE : BRACKET_CLOSE + COMMA);
+            }
+            builder.append(i == tickets.size() - 1 ? BRACKET_CLOSE : BRACKET_CLOSE + COMMA);
+        }
+        builder.append(BRACKET_CLOSE);
+        return builder.toString();
     }
 
     private long getSeed() {

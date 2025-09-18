@@ -1,10 +1,8 @@
 
 package com.github.santanukar43;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.santanukar43.generator.Generator;
 import software.amazon.awssdk.auth.credentials.EnvironmentVariableCredentialsProvider;
-import software.amazon.awssdk.http.crt.AwsCrtHttpClient;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 
@@ -22,16 +20,11 @@ public class DependencyFactory {
         return DynamoDbClient.builder()
                        .credentialsProvider(EnvironmentVariableCredentialsProvider.create())
                        .region(Region.of(System.getenv("REGION")))
-                       .httpClientBuilder(AwsCrtHttpClient.builder())
                        .build();
     }
 
     public static Generator generator() {
         return new Generator();
-    }
-
-    public static ObjectMapper objectMapper() {
-        return new ObjectMapper();
     }
 
     public static Configuration configuration() {

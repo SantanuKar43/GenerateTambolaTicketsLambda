@@ -55,6 +55,7 @@ public class App implements RequestHandler<APIGatewayProxyRequestEvent, Object> 
                 .orElse(Collections.emptyMap())
                 .get("tid");
         if (StringUtils.isNotBlank(tid)) {
+            // if query param ticket is present, generate 2 tickets using it and return for playable ticket functionality
             long seedStart = Base62Util.decodeBase62(tid);
             List<String[][]> tickets = new ArrayList<>();
             for (long seed = seedStart; seed < seedStart + 2; seed++) {
